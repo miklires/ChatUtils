@@ -7,6 +7,15 @@ on:
         description: Exact GitHub release or prerelease tag (blank uses latest stable)
         required: false
         type: string
+      expected_sha256:
+        description: Expected SHA-256 of exact release JAR (required for 26.4 beta)
+        required: false
+        type: string
+      dry_run:
+        description: Verify exact file and query CurseForge; never upload. Intentionally exits non-success so spacing ignores it.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -23,10 +32,17 @@ jobs:
       GAME_VERSION_NAMES: 26.4.1,Client,Fabric,Java 25
       MINIMUM_SPACING_HOURS: 48
       RELEASE_TAG: ${{ inputs.release_tag }}
+      EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      MOD_ID: chatutils
+      BETA_ASSET: chat-utils-1.0.3-mc26.4-beta.1.jar
+      BETA_VERSION: 1.0.3-mc26.4-beta.1
+      BETA_SHA256: ca2e2e3e4cd3f9738c9d89a90cbe5cca9359689ce46d5a24c284293af72a35ae
     steps:
       - uses: actions/checkout@v5
 
       - name: Enforce spacing between CurseForge submissions
+        if: ${{ ! inputs.dry_run }}
         shell: bash
         run: |
           set -euo pipefail
@@ -68,7 +84,15 @@ jobs:
           test -n "$CURSEFORGE_TOKEN"
           [[ "$CURSEFORGE_PROJECT_ID" =~ ^[0-9]+$ ]]
 
-          if [[ -n "$RELEASE_TAG" ]]; then
+          asset=""
+          minecraft_version=26.4.1
+          if [[ "$RELEASE_TAG" == "mc26.4-beta.1" ]]; then
+            [[ "$EXPECTED_SHA256" == "$BETA_SHA256" ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > release.json
+            jq -e --arg tag "$RELEASE_TAG" '.prerelease == true and .tag_name == $tag' release.json >/dev/null
+            minecraft_version=26.4
+            asset="$BETA_ASSET"
+          elif [[ -n "$RELEASE_TAG" ]]; then
             [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
             gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > release.json
           else
@@ -78,26 +102,60 @@ jobs:
           release_type=$(jq -r 'if .prerelease then "beta" else "release" end' release.json)
           tag="$(jq -r '.tag_name' release.json)"
           version="${tag#v}"
+          if [[ -n "$asset" ]]; then
+            version="$BETA_VERSION"
+          else
+            asset="$PRIMARY_BASENAME-$version.jar"
+          fi
           mkdir -p release-assets
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.jar' --dir release-assets
-          primary="release-assets/$PRIMARY_BASENAME-$version.jar"
-          test -f "$primary"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir release-assets
+          primary="release-assets/$asset"
+          test -s "$primary"
+          if [[ -n "$EXPECTED_SHA256" ]]; then
+            [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$EXPECTED_SHA256" "$primary" | sha256sum --check --strict
+          fi
+          if [[ "$minecraft_version" == "26.4" || "$DRY_RUN" == "true" || -n "$EXPECTED_SHA256" ]]; then
+            python3 - "$primary" "$MOD_ID" "$version" "$minecraft_version" <<'PYMETA'
+          import json, sys, zipfile
+
+          artifact, mod_id, mod_version, minecraft_version = sys.argv[1:]
+          with zipfile.ZipFile(artifact) as jar:
+              if jar.testzip() is not None or jar.namelist().count("fabric.mod.json") != 1:
+                  raise SystemExit("Invalid Fabric JAR")
+              mod = json.loads(jar.read("fabric.mod.json"))
+          if (
+              mod.get("id") != mod_id
+              or mod.get("version") != mod_version
+              or mod.get("environment") != "client"
+              or mod.get("depends", {}).get("minecraft") != minecraft_version
+          ):
+              raise SystemExit("Unexpected mod id, version, environment, or game metadata")
+          PYMETA
+          fi
+          export MINECRAFT_VERSION="$minecraft_version"
 
           auth="X-Api-Token: $CURSEFORGE_TOKEN"
           api="https://minecraft.curseforge.com/api"
           agent="User-Agent: miklires/$PROJECT_NAME/curseforge-publisher"
           curl --fail-with-body --silent --show-error --header "$auth" --header "$agent" "$api/game/versions" > curseforge-game-versions.json
 
-          python - <<'PY'
+          python3 - <<'PY'
           import json
           import os
           from pathlib import Path
 
           available = {entry["name"] for entry in json.loads(Path("curseforge-game-versions.json").read_text(encoding="utf-8"))}
           wanted = [name.strip() for name in os.environ["GAME_VERSION_NAMES"].split(",") if name.strip()]
+          minecraft = os.environ["MINECRAFT_VERSION"]
+          wanted[0] = minecraft
           selected = [name for name in wanted if name in available]
-          if "26.4.1" not in selected:
-              raise SystemExit("CurseForge does not currently expose Minecraft 26.4.1")
+          if minecraft == "26.4" or os.environ["DRY_RUN"] == "true":
+              missing = sorted(set(wanted) - available)
+              if missing:
+                  raise SystemExit("Missing exact CurseForge metadata: " + ", ".join(missing))
+          elif minecraft not in selected:
+              raise SystemExit("CurseForge does not currently expose Minecraft " + minecraft)
           Path("selected-game-versions.json").write_text(json.dumps(selected), encoding="utf-8")
           print("CurseForge versions: " + ", ".join(selected))
           PY
@@ -113,6 +171,11 @@ jobs:
             --slurpfile gameVersions selected-game-versions.json \
             '{changelog:$changelog,changelogType:"markdown",displayName:$displayName,gameVersionNames:$gameVersions[0],releaseType:$releaseType,isMarkedForManualRelease:false}' \
             > curseforge-metadata.json
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "CURSEFORGE_PREFLIGHT_OK tag=$tag file=$asset game=$minecraft_version type=$release_type; no upload performed."
+            exit 78
+          fi
 
           curl --fail-with-body --silent --show-error \
             --request POST \
