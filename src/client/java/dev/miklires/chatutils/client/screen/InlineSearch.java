@@ -100,7 +100,7 @@ public final class InlineSearch {
 
     private void setVisible(boolean visible) {
         for (AbstractWidget widget : panel) {
-            widget.visible = visible;
+            widget.setVisible(visible);
         }
     }
 

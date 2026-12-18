@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
     id 'maven-publish'
     id 'com.modrinth.minotaur' version '2.9.0'
     id 'net.darkhax.curseforgegradle' version '1.3.33'
@@ -36,10 +36,10 @@ configurations {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "maven.modrinth:yacl:3.9.7+26.3-fabric"
-    include "maven.modrinth:yacl:3.9.7+26.3-fabric"
-    implementation "maven.modrinth:modmenu:21.0.0"
-    implementation "maven.modrinth:placeholder-api:3.2.0+26.3"
+    implementation "maven.modrinth:yacl:3.9.12+26.4-fabric"
+    include "maven.modrinth:yacl:3.9.12+26.4-fabric"
+    implementation "maven.modrinth:modmenu:22.0.0-rc.2"
+    implementation "maven.modrinth:placeholder-api:3.3.0+26.4"
 
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
@@ -107,14 +107,14 @@ publishing {
     }
 }
 
-def releaseNotes = """Adds Minecraft 26.3 compatibility, migrates key handling from GLFW to Minecraft's SDL-backed input API, and updates Fabric, YACL, Mod Menu, and Text Placeholder API dependencies."""
+def releaseNotes = """Adds Minecraft ${project.minecraft_version} compatibility and updates the Fabric and configuration dependencies."""
 
 modrinth {
     token = System.getenv("MODRINTH_TOKEN")
     projectId = System.getenv("MODRINTH_PROJECT_ID")
     versionNumber = project.version
     versionName = "Chat Utils ${project.version}"
-    versionType = "release"
+    versionType = "beta"
     uploadFile = tasks.jar
     gameVersions = [project.minecraft_version]
     loaders = ["fabric"]

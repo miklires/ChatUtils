@@ -2,6 +2,11 @@ name: Publish latest release to CurseForge
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Exact GitHub release or prerelease tag (blank uses latest stable)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,8 +20,9 @@ jobs:
       CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
       PROJECT_NAME: ChatUtils
       PRIMARY_BASENAME: chat-utils
-      GAME_VERSION_NAMES: 26.3,Client,Fabric,Java 25
+      GAME_VERSION_NAMES: 26.4.1,Client,Fabric,Java 25
       MINIMUM_SPACING_HOURS: 48
+      RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@v5
 
@@ -62,7 +68,14 @@ jobs:
           test -n "$CURSEFORGE_TOKEN"
           [[ "$CURSEFORGE_PROJECT_ID" =~ ^[0-9]+$ ]]
 
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > release.json
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > release.json
+          else
+            gh api "repos/$GITHUB_REPOSITORY/releases/latest" > release.json
+          fi
+          jq -e '(.draft == false)' release.json >/dev/null
+          release_type=$(jq -r 'if .prerelease then "beta" else "release" end' release.json)
           tag="$(jq -r '.tag_name' release.json)"
           version="${tag#v}"
           mkdir -p release-assets
@@ -83,8 +96,8 @@ jobs:
           available = {entry["name"] for entry in json.loads(Path("curseforge-game-versions.json").read_text(encoding="utf-8"))}
           wanted = [name.strip() for name in os.environ["GAME_VERSION_NAMES"].split(",") if name.strip()]
           selected = [name for name in wanted if name in available]
-          if "26.3" not in selected:
-              raise SystemExit("CurseForge does not currently expose Minecraft 26.3")
+          if "26.4.1" not in selected:
+              raise SystemExit("CurseForge does not currently expose Minecraft 26.4.1")
           Path("selected-game-versions.json").write_text(json.dumps(selected), encoding="utf-8")
           print("CurseForge versions: " + ", ".join(selected))
           PY
@@ -96,8 +109,9 @@ jobs:
           jq -n \
             --arg changelog "$changelog" \
             --arg displayName "$PROJECT_NAME $version" \
+            --arg releaseType "$release_type" \
             --slurpfile gameVersions selected-game-versions.json \
-            '{changelog:$changelog,changelogType:"markdown",displayName:$displayName,gameVersionNames:$gameVersions[0],releaseType:"release",isMarkedForManualRelease:false}' \
+            '{changelog:$changelog,changelogType:"markdown",displayName:$displayName,gameVersionNames:$gameVersions[0],releaseType:$releaseType,isMarkedForManualRelease:false}' \
             > curseforge-metadata.json
 
           curl --fail-with-body --silent --show-error \

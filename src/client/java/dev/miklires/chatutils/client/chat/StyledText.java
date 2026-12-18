@@ -22,7 +22,7 @@ public final class StyledText {
         StringBuilder text = new StringBuilder();
         java.util.List<Style> collected = new java.util.ArrayList<>();
 
-        component.visit((style, string) -> {
+        component.visitWithoutResult((style, string) -> {
             text.append(string);
             for (int i = 0; i < string.length(); i++) {
                 collected.add(style);

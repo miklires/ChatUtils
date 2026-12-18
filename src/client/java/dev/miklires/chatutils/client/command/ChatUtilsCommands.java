@@ -1,7 +1,7 @@
 package dev.miklires.chatutils.client.command;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import dev.miklires.chatutils.client.chat.ChatDelivery;
@@ -60,27 +60,27 @@ public final class ChatUtilsCommands {
                     .then(literal("clear").executes(context -> clearHistory()))
                     .then(literal("font")
                             .executes(context -> reportFont())
-                            .then(argument("name", StringArgumentType.word())
-                                    .executes(context -> setFont(StringArgumentType.getString(context, "name")))))
+                            .then(argument("name", StringArgument.word())
+                                    .executes(context -> setFont(StringArgument.getString(context, "name")))))
                     .then(literal("search")
-                            .then(argument("query", StringArgumentType.greedyString())
-                                    .executes(context -> openHistory(StringArgumentType.getString(context, "query")))))
+                            .then(argument("query", StringArgument.greedyString())
+                                    .executes(context -> openHistory(StringArgument.getString(context, "query")))))
                     .then(literal("translate")
                             .executes(context -> translateLast())
-                            .then(argument("text", StringArgumentType.greedyString())
+                            .then(argument("text", StringArgument.greedyString())
                                     .executes(context -> translate(
-                                            StringArgumentType.getString(context, "text")))))
+                                            StringArgument.getString(context, "text")))))
                     .then(literal("reveal")
-                            .then(argument("id", StringArgumentType.word())
-                                    .executes(context -> reveal(StringArgumentType.getString(context, "id"))))));
+                            .then(argument("id", StringArgument.word())
+                                    .executes(context -> reveal(StringArgument.getString(context, "id"))))));
 
             dispatcher.register(literal("hidechat").executes(context -> toggle("hide_chat",
                     () -> ChatUtilsConfig.get().hideChatEnabled,
                     value -> ChatUtilsConfig.get().hideChatEnabled = value)));
             dispatcher.register(literal("chatsearch")
                     .executes(context -> openHistory(""))
-                    .then(argument("query", StringArgumentType.greedyString())
-                            .executes(context -> openHistory(StringArgumentType.getString(context, "query")))));
+                    .then(argument("query", StringArgument.greedyString())
+                            .executes(context -> openHistory(StringArgument.getString(context, "query")))));
         });
     }
 

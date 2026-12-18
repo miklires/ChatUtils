@@ -175,7 +175,7 @@ public final class SymbolPalette {
 
     private void setVisible(boolean visible) {
         for (AbstractWidget widget : panel) {
-            widget.visible = visible;
+            widget.setVisible(visible);
         }
         if (visible) {
             refresh();
@@ -231,12 +231,12 @@ public final class SymbolPalette {
             cell.setMessage(Component.empty());
             cell.setTooltip(null);
             cell.active = false;
-            cell.visible = false;
+            cell.setVisible(false);
         }
 
         for (int i = 0; i < active.size(); i++) {
             FlatButton cell = active.get(i);
-            cell.visible = open;
+            cell.setVisible(open);
             if (i < view.size()) {
                 SymbolLibrary.Symbol symbol = view.get(i);
                 cell.setMessage(Component.literal(symbol.text()));

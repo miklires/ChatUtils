@@ -48,7 +48,7 @@ public final class SymbolSuggestions {
             int index = i;
             FlatButton slot = new FlatButton(MARGIN + i * (WIDTH + GAP), top, WIDTH, CELL,
                     Component.empty(), () -> insert(index));
-            slot.visible = false;
+            slot.setVisible(false);
             slots.add(slot);
             register.accept(slot);
         }
@@ -87,12 +87,12 @@ public final class SymbolSuggestions {
                 SymbolLibrary.Symbol symbol = view.get(i);
                 slot.setMessage(Component.literal(symbol.text()));
                 slot.setTooltip(Tooltip.create(Component.literal(symbol.name())));
-                slot.visible = true;
+                slot.setVisible(true);
                 slot.active = true;
             } else {
                 slot.setMessage(Component.empty());
                 slot.setTooltip(null);
-                slot.visible = false;
+                slot.setVisible(false);
                 slot.active = false;
             }
         }

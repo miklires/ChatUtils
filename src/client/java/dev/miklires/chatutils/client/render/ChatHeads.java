@@ -4,7 +4,7 @@ import dev.miklires.chatutils.client.config.ChatUtilsConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
@@ -88,7 +88,7 @@ public final class ChatHeads {
     }
 
     private static void blit(GuiGraphicsExtractor graphics, Identifier skin, int x, int y, float u, int color) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, u, LAYER_V,
+        graphics.blit(GuiPipeline.TEXTURED, skin, x, y, u, LAYER_V,
                 HEAD_SIZE, HEAD_SIZE, HEAD_SIZE, HEAD_SIZE, SKIN_SIZE, SKIN_SIZE, color);
     }
 

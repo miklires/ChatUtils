@@ -30,7 +30,7 @@ public final class BubbleRenderer {
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(Chatutils.MOD_ID, "chat_bubbles"),
-                (graphics, deltaTracker) -> render(graphics));
+                BubbleRenderer::render);
     }
 
     private static void render(GuiGraphicsExtractor graphics) {

@@ -58,7 +58,7 @@ public final class SoundPlayer {
         if (identifier == null) {
             return;
         }
-        BuiltInRegistries.SOUND_EVENT.getOptional(identifier).ifPresent(event ->
+        BuiltInRegistries.SOUND_EVENT.get(identifier).ifPresent(event ->
                 Minecraft.getInstance().getSoundManager()
                         .play(SimpleSoundInstance.forUI(event, pitch, volume)));
     }
