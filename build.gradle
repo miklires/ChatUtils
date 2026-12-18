@@ -137,7 +137,7 @@ if (curseForgeToken && curseForgeProjectId) {
         apiToken = curseForgeToken
         def mainFile = upload(curseForgeProjectId, tasks.jar)
         mainFile.displayName = "Chat Utils ${project.version}"
-        mainFile.releaseType = "release"
+        mainFile.releaseType = "beta"
         mainFile.changelogType = "markdown"
         mainFile.changelog = releaseNotes
         mainFile.addGameVersion(project.minecraft_version)
